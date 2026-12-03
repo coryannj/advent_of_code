@@ -9,78 +9,70 @@ let blueprints = input.trim().split(/[\r\n]+/).map((x) => {
 
 })
 
-function* cto(targetBotId, margin, blueprint, maxTime, queue = [[0, [[1, 0, 0, 0], [0, 0, 0, 0]]]]) {
 
-    let qLen = 0
-    let states = new Map(Array(maxTime + 1).fill().map((x, i) => [i, []]))
-    queue.forEach((s) => {
-        if (s) {
-            qLen++
-            states.get(s[0]).push(s[1])
-        }
-    })
-    let firstTarget
-    let maxGeode
-    if (!qLen) {
-        return null
-    } else {
-        const maxBots = blueprint.map((x, i, a) => i < 3 ? Math.max(...a.map((y) => y[i])) : Infinity)
-        let seen = new Set()
+function* cto(targetBotInd, margin, blueprint, maxTime, queue = [[0, [[1, 0, 0, 0], [0, 0, 0, 0]]]]) {
 
-        for (const [t, arr] of states.entries()) {
-            if (firstTarget && t > firstTarget + margin) break;
-            if (!arr.length) continue;
-            //console.log('           ')
-            //console.log('t is ', t, 'arr.len', arr.length)
-            for (const [bots, resources] of arr.values().filter((s) => !seen.has(JSON.stringify(s)))) {
-                let key = JSON.stringify([bots, resources])
-                seen.add(key)
+    let states = new Map(Array(maxTime + 1).fill().map((x, i) => [i, []])), firstTarget, maxGeode
+    queue.forEach((s) => states.get(s[0]).push(s[1]))
 
-                if (bots[targetBotId]) {
-                    yield [t, [bots, resources]]
-                    if (!firstTarget) {
-                        //console.log('firsttarget is ', t)
-                        firstTarget = t
-                    }
-                } else if (t === maxTime) {
-                    if (targetBotId === 4 && (!maxGeode || resources.at(-1) > maxGeode)) {
-                        //  console.log('last time found new max', resources.at(-1), maxGeode)
-                        maxGeode = resources.at(-1)
-                    }
-                } else {
+    const maxBots = blueprint.map((x, i, a) => i < 3 ? Math.max(...a.map((y) => y[i])) : Infinity)
+
+    let seen = new Set()
+
+    for (const [t, arr] of states.entries().filter(([t, a]) => a.length && (!firstTarget || t <= firstTarget + margin))) {
+        //if (firstTarget && t > firstTarget + margin) break;
+        //if (!arr.length) continue;
+        //console.log('           ')
+        //console.log('t is ', t, 'arr.len', arr.length)
+        for (const [bots, resources] of arr.values().filter((s) => !seen.has(JSON.stringify(s)))) {
+            let key = JSON.stringify([bots, resources])
+            seen.add(key)
+
+            if (bots[targetBotInd]) {
+                yield [t, [bots, resources]]
+                if (!firstTarget) {
+                    //console.log('firsttarget is ', t)
+                    firstTarget = t
+                }
+            } else if (t === maxTime) {
+                if (targetBotInd === 4 && (!maxGeode || resources.at(-1) > maxGeode)) {
+                    //  console.log('last time found new max', resources.at(-1), maxGeode)
+                    maxGeode = resources.at(-1)
+                }
+            } else {
 
 
-                    for (const [ind, cost] of blueprint.entries()) {
-                        if (ind > targetBotId) break;
-                        if (bots[ind] === maxBots[ind] || cost.some((c, ci) => c && bots[ci] === 0)) continue;
+                for (const [ind, cost] of blueprint.entries()) {
+                    if (ind > targetBotInd) break;
+                    if (bots[ind] === maxBots[ind] || cost.some((c, ci) => c && bots[ci] === 0)) continue;
 
-                        let haveResources = resources.every((r, ri) => r >= cost[ri])
-                        let offset = haveResources ? 1 : Math.max(...cost.flatMap((c, ci) => c && resources[ci] < c ? [Math.ceil((c - resources[ci]) / bots[ci])] : [])) + 1
+                    let haveResources = resources.every((r, ri) => r >= cost[ri])
+                    let offset = haveResources ? 1 : Math.max(...cost.flatMap((c, ci) => c && resources[ci] < c ? [Math.ceil((c - resources[ci]) / bots[ci])] : [])) + 1
 
-                        if (t + offset < maxTime) {
-                            let newResources = resources.map((r, ri) => bots[ri] === maxBots[ri] ? maxBots[ri] : Math.min(maxBots[ri] * 2, r - cost[ri] + (offset * bots[ri])))
-                            let newState = [bots.with(ind, bots[ind] + 1), newResources]
-                            let newKey = JSON.stringify(newState)
-                            if (!seen.has(newKey) && !states.get(t + offset).some(([b, r]) => b.every((bc, bi) => bc >= newState[0][bi]) && r.every((r, ri) => r >= newResources[ri]))) {
-                                states.get(t + offset).push(newState)
-                            }
-                        } else if (ind === 3 && bots[ind]) {
+                    if (t + offset < maxTime) {
+                        let newResources = resources.map((r, ri) => bots[ri] === maxBots[ri] ? maxBots[ri] : Math.min(maxBots[ri] * 2, r - cost[ri] + (offset * bots[ri])))
+                        let newState = [bots.with(ind, bots[ind] + 1), newResources]
+                        let newKey = JSON.stringify(newState)
+                        if (!seen.has(newKey) && !states.get(t + offset).some(([b, r]) => b.every((bc, bi) => bc >= newState[0][bi]) && r.every((r, ri) => r >= newResources[ri]))) {
+                            states.get(t + offset).push(newState)
+                        }
+                    } else if (ind === 3 && bots[ind]) {
 
-                            let endGeo = resources[ind] + ((maxTime - t) * bots[ind])
-                            if (!maxGeode || endGeo > maxGeode) {
-                                // console.log('found new max', bots, resources, endGeo, maxGeode)
-                                maxGeode = endGeo
-                            }
+                        let endGeo = resources[ind] + ((maxTime - t) * bots[ind])
+                        if (!maxGeode || endGeo > maxGeode) {
+                            // console.log('found new max', bots, resources, endGeo, maxGeode)
+                            maxGeode = endGeo
                         }
                     }
                 }
             }
-            states.delete(t)
         }
+        states.delete(t)
     }
+    //}
 
 
-    if (targetBotId === 4) {
+    if (targetBotInd === 4) {
         //for()
         yield maxGeode
     }
