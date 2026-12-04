@@ -9,6 +9,38 @@ let blueprints = input.trim().split(/[\r\n]+/).map((x) => {
 
 })
 
+let time = 24
+let q = new Map(Array(time + 1).fill().map((x, i) => [i, new Map()]))
+console.log(q)
+
+class Bots {
+    constructor(o, c, ob, g) {
+        this.ore = o
+        this.clay = c
+        this.obs = ob
+        this.geo = g
+    }
+}
+let nm = new Map()
+let xx = new Bots(1, 2, 3, 4)
+nm.set(xx, 1)
+nm.set(xx, 2)
+console.log(xx, nm.has(xx), nm.get(xx))
+
+
+
+let test = [15, [[1, 4, 2, 0], [1, 5, 4, 0]]]
+q.get(15).set(0, new Map()).get(0).set(2, new Map()).get(2).set(4, new Map()).get(4).set(1, [1, 5, 4, 0])
+console.log(q.get(15).get(0).get(2).get(4).get(1))
+
+let kSet = new Set([1, 4, 2, 0])
+
+nm.set(kSet, [1, 5, 4, 0])
+//nm.set([1, 4, 2, 0],[1, 5, 4, 0])
+console.log(nm.has(kSet))
+
+console.log(32 * 32 * 32 * 32)
+
 
 function* cto(targetBotInd, margin, blueprint, maxTime, queue = [[0, [[1, 0, 0, 0], [0, 0, 0, 0]]]]) {
 
