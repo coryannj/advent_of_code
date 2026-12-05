@@ -16,14 +16,15 @@ const findMin = (ins) => {
 
     if (minLen <= 1) return 1
 
-    const hasMod = (arr, curr, mod) => arr.some((v) => v % mod === curr)
-
     for (l = minLen; l < maxLen; l++) {
         outer: {
-            for (k = 0; k < minLen; k++) {
-                if (counts.findIndex((inds) => hasMod(inds, k, l)) !== counts.findLastIndex((inds) => hasMod(inds, k, l))) break outer
+            let mod = counts.map((c)=>new Set(c.map((y)=>y%l)))
+
+            for(j=1;j<minLen;j++){
+                if(!mod[0].isDisjointFrom(mod[j])) break outer
+                if(j+1 === minLen) return l
+                mod[0] = mod[0].union(mod[j])
             }
-            return l
         }
     }
 
