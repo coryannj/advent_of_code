@@ -56,7 +56,7 @@ grids.forEach((grid,gi)=>{
     let maxDist = Math.max(...Object.values(distances))*robots.length
 
     const findAll = (r,end,maxDist) => {
-        let queue = new Map(Array(maxDist*2).fill(0).map((x,i)=>[i,[]])), memo = {}, endSteps = Infinity
+        let queue = new Map(Array(maxDist*2).fill(0).map((x,i)=>[i,[]])), memo = {}
         memo[JSON.stringify(r)] = {steps:0}
         queue.get(0).push([0,r])
         
@@ -80,10 +80,8 @@ grids.forEach((grid,gi)=>{
                     for(const newState of nextStates){
                         let key = JSON.stringify(newState)
                         if(key === end){
-                            if(newSteps<endSteps){
-                                endSteps=newSteps
-                                break outer
-                            } 
+                            endSteps=newSteps
+                            break outer
                         } else {
                             if(newSteps<(memo?.[key]?.['steps']||Infinity)){
                                 if(!memo[key]) memo[key] = {}
