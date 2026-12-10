@@ -52,11 +52,11 @@ grids.forEach((grid,gi)=>{
 
     let p2EndKey = JSON.stringify(shelters)
     
-    let distances = shelters.reduce((a,c)=>{return {...a,...bfs(c,robots)}},{})
+    let distances = shelters.reduce((a,c)=>{return {...a,...bfs(c)}},{})
     let maxDist = Math.max(...Object.values(distances))*robots.length
 
     const findAll = (r,end,maxDist) => {
-        let queue = new Map(Array(maxDist*6).fill(0).map((x,i)=>[i,[]])), memo = {}, endSteps = Infinity
+        let queue = new Map(Array(maxDist*2).fill(0).map((x,i)=>[i,[]])), memo = {}, endSteps = Infinity
         memo[JSON.stringify(r)] = {steps:0}
         queue.get(0).push([0,r])
         
@@ -74,7 +74,6 @@ grids.forEach((grid,gi)=>{
                         nextStates = memo[stateKey]['next']
                     } else {
                         nextStates = state.reduce((a,c)=>a.union(bykey[c]['dirs']),new Set()).values().map((d)=>state.map((k)=>bykey[k]['nDirs']?.[d]||k))
-                        //if(!memo[state])memo[state]={}
                         memo[stateKey]['next'] = nextStates
                     }
                     
@@ -83,14 +82,11 @@ grids.forEach((grid,gi)=>{
                         if(key === end){
                             if(newSteps<endSteps){
                                 endSteps=newSteps
-                                //console.log('new min ',newSteps)
                                 break outer
                             } 
                         } else {
                             if(newSteps<(memo?.[key]?.['steps']||Infinity)){
-                                //let sDist = getMaxDist(newState)
-                                if(!memo[key])memo[key] = {}
-                                
+                                if(!memo[key]) memo[key] = {}
                                 memo[key]['steps']=newSteps
                                 queue.get(getMaxDist(newState)+newSteps).push([newSteps,newState])
                             }
