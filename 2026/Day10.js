@@ -88,11 +88,11 @@ grids.forEach((grid,gi)=>{
                             } 
                         } else {
                             if(newSteps<(memo?.[key]?.['steps']||Infinity)){
-                                let sDist = getMaxDist(newState)
+                                //let sDist = getMaxDist(newState)
                                 if(!memo[key])memo[key] = {}
                                 
                                 memo[key]['steps']=newSteps
-                                queue.get(sDist+newSteps).push([newSteps,newState])
+                                queue.get(getMaxDist(newState)+newSteps).push([newSteps,newState])
                             }
                         }
                     }
