@@ -56,31 +56,44 @@ grids.forEach((grid,gi)=>{
     let maxDist = Math.max(...Object.values(distances))*robots.length
 
     const findAll = (r,end,maxDist) => {
-        let queue = new Map(Array(maxDist+1).fill(0).map((x,i)=>[i,[]])), memo = {},endSteps = Infinity
-        memo[JSON.stringify(r)] = 0
+        let queue = new Map(Array(maxDist*6).fill(0).map((x,i)=>[i,[]])), memo = {}, endSteps = Infinity
+        memo[JSON.stringify(r)] = {steps:0}
         queue.get(0).push([0,r])
         
-        const getDist = (state) => state.reduce((a,c)=>a+distances[c],0)
-        const getMinDist = (state) => Math.max(...state.map((s)=>distances[s]))
-    
-        while(queue.entries().some(([k,v])=>v.length)){
-            for(const nk of queue.keys().filter((k)=>queue.get(k).length)){
-                queue.set(nk,queue.get(nk).filter(([stp,st])=>stp+getMinDist(st)<endSteps && stp===memo[JSON.stringify(st)]))
+        const getMaxDist = (state) => Math.max(...state.map((s)=>distances[s]))
 
-                if(!queue.get(nk).length) continue;
-
-                let [steps,state] = queue.get(nk).shift()
-                let newSteps = steps+1
-                
-                for(const newState of state.reduce((a,c)=>a.union(bykey[c]['dirs']),new Set()).values().map((d)=>state.map((k)=>bykey[k]['nDirs']?.[d]||k))){
-                    let key = JSON.stringify(newState)
-                    if(key === end){
-                        if(newSteps<endSteps) endSteps=newSteps
+        outer:{
+            while(queue.entries().some(([k,v])=>v.length)){
+                let [nk,nv] = queue.entries().find(([k,v])=>v.length)
+                queue.set(nk,[])
+                for(const [steps,state] of nv.filter(([stp,st])=> stp === memo[JSON.stringify(st)]['steps'])){
+                    let newSteps = steps+1
+                    let nextStates
+                    let stateKey = JSON.stringify(state)
+                    if(memo?.[stateKey]?.['next']){
+                        nextStates = memo[stateKey]['next']
                     } else {
-                        if(newSteps<(memo[key]||Infinity)){
-                            let sDist = getDist(newState)
-                            memo[key]=newSteps
-                            queue.get(sDist).push([newSteps,newState])
+                        nextStates = state.reduce((a,c)=>a.union(bykey[c]['dirs']),new Set()).values().map((d)=>state.map((k)=>bykey[k]['nDirs']?.[d]||k))
+                        //if(!memo[state])memo[state]={}
+                        memo[stateKey]['next'] = nextStates
+                    }
+                    
+                    for(const newState of nextStates){
+                        let key = JSON.stringify(newState)
+                        if(key === end){
+                            if(newSteps<endSteps){
+                                endSteps=newSteps
+                                //console.log('new min ',newSteps)
+                                break outer
+                            } 
+                        } else {
+                            if(newSteps<(memo?.[key]?.['steps']||Infinity)){
+                                let sDist = getMaxDist(newState)
+                                if(!memo[key])memo[key] = {}
+                                
+                                memo[key]['steps']=newSteps
+                                queue.get(sDist+newSteps).push([newSteps,newState])
+                            }
                         }
                     }
                 }
